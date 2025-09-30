@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест по физике: Плавление и кристаллизация</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neon: {
+                            blue: '#00f3ff',
+                            pink: '#ff00ff',
+                            purple: '#b027ff',
+                            green: '#00ff9d'
+                        }
+                    },
+                    animation: {
+                        'neon-pulse': 'neonPulse 1.5s infinite',
+                        'float': 'float 3s infinite ease-in-out',
+                        'snow': 'snow 10s linear infinite'
+                    },
+                    keyframes: {
+                        neonPulse: {
+                            '0%, 100%': { boxShadow: '0 0 5px theme("colors.neon.blue"), 0 0 10px theme("colors.neon.blue")' },
+                            '50%': { boxShadow: '0 0 15px theme("colors.neon.blue"), 0 0 25px theme("colors.neon.blue")' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        },
+                        snow: {
+                            '0%': { transform: 'translateY(-10px) translateX(0)' },
+                            '100%': { transform: 'translateY(100vh) translateX(100px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap');
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        .neon-text {
+            font-family: 'Orbitron', sans-serif;
+            text-shadow: 0 0 5px #00f3ff, 0 0 10px #00f3ff, 0 0 15px #00f3ff, 0 0 20px #00f3ff;
+            color: white;
+        }
+        
+        .neon-border {
+            box-shadow: 0 0 5px #00f3ff, 0 0 10px #00f3ff;
+            border: 1px solid #00f3ff;
+        }
+        
+        .neon-button {
+            background: transparent;
+            border: 1px solid #00f3ff;
+            color: white;
+            padding: 12px 24px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .neon-button:hover {
+            box-shadow: 0 0 10px #00f3ff, 0 0 20px #00f3ff;
+            background: rgba(0, 243, 255, 0.1);
+        }
+        
+        .neon-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .neon-button.active {
+            box-shadow: 0 0 15px #00f3ff, 0 0 25px #00f3ff;
+            background: rgba(0, 243, 255, 0.2);
+        }
+        
+        .snowflake {
+            position: absolute;
+            top: -20px;
+            color: white;
+            font-size: 20px;
+            opacity: 0.7;
+            z-index: -1;
+        }
+        
+        .timer-bar {
+            height: 8px;
+            background: rgba(0, 243, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .timer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00f3ff, #b027ff);
+            width: 100%;
+            transition: width 1s linear;
+        }
+        
+        .result-card {
+            background: rgba(15, 12, 41, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 16px 0;
+        }
+        
+        .chart-container {
+            height: 200px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 12px;
+            margin: 24px 0;
+        }
+        
+        .chart-bar {
+            width: 40px;
+            background: linear-gradient(to top, #00f3ff, #b027ff);
+            border-radius: 4px 4px 0 0;
+            position: relative;
+        }
+        
+        .chart-label {
+            position: absolute;
+            bottom: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #00f3ff;
+        }
+        
+        .disclaimer {
+            background: rgba(0, 0, 0, 0.6);
+            border-left: 3px solid #ff00ff;
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .alert-box {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 0, 0, 0.8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+    <!-- Снежинки -->
+    <div id="snowflakes"></div>
+    
+    <!-- Алерт при сворачивании -->
+    <div id="alert-box" class="alert-box">Внимание! Сворачивание вкладки засчитывается как попытка!</div>
+    
+    <!-- Начальный экран -->
+    <div id="start-screen" class="w-full max-w-2xl bg-gray-900/70 backdrop-blur-lg rounded-2xl p-8 neon-border">
+        <h1 class="text-3xl md:text-4xl font-bold text-center mb-8 neon-text">Тест по физике</h1>
+        <p class="text-center text-neon-blue mb-8">Плавление и кристаллизация твердых тел</p>
+        
+        <div class="space-y-6">
+            <div>
+                <label class="block text-neon-blue mb-2">ФИ учащегося</label>
+                <input type="text" id="student-name" class="w-full p-3 bg-gray-800 border border-neon-blue rounded-lg focus:outline-none focus:ring-2 focus:ring-neon-blue" placeholder="Введите ваше ФИ">
+            </div>
+            
+            <div>
+                <label class="block text-neon-blue mb-2">Класс</label>
+                <select id="class-select" class="w-full p-3 bg-gray-800 border border-neon-blue rounded-lg focus:outline-none focus:ring-2 focus:ring-neon-blue">
+                    <option value="">Выберите класс</option>
+                    <option value="10Б">10Б</option>
+                    <option value="10Г">10Г</option>
+                    <option value="10Д">10Д</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-neon-blue mb-2">Вариант</label>
+                <select id="variant-select" class="w-full p-3 bg-gray-800 border border-neon-blue rounded-lg focus:outline-none focus:ring-2 focus:ring-neon-blue">
+                    <option value="">Выберите вариант</option>
+                    <option value="1">Вариант 1</option>
+                    <option value="2">Вариант 2</option>
+                </select>
+            </div>
+            
+            <button id="start-btn" class="neon-button w-full py-3 mt-4" disabled>Начать тест</button>
+        </div>
+        
+        <div class="mt-8 text-center text-sm text-gray-400">
+            <p>Учитель физики: Кунгозин Даулет Багдашұлы</p>
+        </div>
+    </div>
+    
+    <!-- Экран предупреждения -->
+    <div id="disclaimer-screen" class="hidden w-full max-w-2xl bg-gray-900/70 backdrop-blur-lg rounded-2xl p-8 neon-border">
+        <h2 class="text-2xl font-bold mb-6 neon-text">Внимание!</h2>
+        
+        <div class="disclaimer">
+            <p class="mb-2">⚠️ <strong>Система античитинга активна!</strong></p>
+            <p>При сворачивании вкладки или переключении на другое приложение тест будет автоматически завершен.</p>
+            <p class="mt-2 text-neon-pink">При первом сворачивании вы услышите предупреждающий звук. При втором - тест завершится!</p>
+        </div>
+        
+        <div class="mt-6">
+            <p class="mb-4">Тест состоит из 10 вопросов. На каждый вопрос дается 60 секунд.</p>
+            <p class="mb-4">Правильные и неправильные ответы не будут показываться во время теста.</p>
+            <p>После завершения теста вы увидите свои результаты.</p>
+        </div>
+        
+        <button id="confirm-btn" class="neon-button w-full py-3 mt-8">Начать тестирование</button>
+    </div>
+    
+    <!-- Экран теста -->
+    <div id="test-screen" class="hidden w-full max-w-2xl bg-gray-900/70 backdrop-blur-lg rounded-2xl p-6 neon-border">
+        <div class="flex justify-between items-center mb-6">
+            <div class="text-neon-blue">
+                <span id="current-question">1</span>/10
+            </div>
+            <div class="text-neon-pink">
+                Время: <span id="timer">60</span> сек
+            </div>
+        </div>
+        
+        <div class="timer-bar mb-6">
+            <div id="timer-fill" class="timer-fill"></div>
+        </div>
+        
+        <h2 id="question-text" class="text-xl mb-6 neon-text"></h2>
+        
+        <div id="answers-container" class="space-y-4 mb-8"></div>
+        
+        <button id="next-btn" class="neon-button w-full py-3" disabled>Далее</button>
+    </div>
+    
+    <!-- Экран результатов -->
+    <div id="results-screen" class="hidden w-full max-w-2xl bg-gray-900/70 backdrop-blur-lg rounded-2xl p-8 neon-border">
+        <h2 class="text-2xl font-bold mb-6 neon-text">Результаты тестирования</h2>
+        
+        <div class="result-card">
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                    <p class="text-gray-400">ФИО:</p>
+                    <p id="result-name" class="neon-text"></p>
+                </div>
+                <div>
+                    <p class="text-gray-400">Класс:</p>
+                    <p id="result-class" class="neon-text"></p>
+                </div>
+                <div>
+                    <p class="text-gray-400">Вариант:</p>
+                    <p id="result-variant" class="neon-text"></p>
+                </div>
+                <div>
+                    <p class="text-gray-400">Попыток:</p>
+                    <p id="result-attempts" class="neon-text"></p>
+                </div>
+            </div>
+            
+            <div class="text-center mb-6">
+                <p class="text-4xl font-bold neon-text" id="score-display"></p>
+                <p class="text-neon-green">баллов из 10</p>
+            </div>
+            
+            <div class="chart-container" id="results-chart"></div>
+            
+            <div class="text-center mt-8">
+                <button id="restart-btn" class="neon-button px-8 py-3">Пройти снова</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Генерация снежинок
+        function createSnowflakes() {
+            const container = document.getElementById('snowflakes');
+            const snowflakes = ['❄', '❅', '❆'];
+            
+            for (let i = 0; i < 50; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.classList.add('snowflake');
+                snowflake.innerHTML = snowflakes[Math.floor(Math.random() * snowflakes.length)];
+                snowflake.style.left = Math.random() * 100 + 'vw';
+                snowflake.style.animationDelay = Math.random() * 10 + 's';
+                snowflake.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                snowflake.style.opacity = Math.random() * 0.5 + 0.3;
+                container.appendChild(snowflake);
+            }
+        }
+        
+        // Создание звукового сигнала
+        function createAlertSound() {
+            // Создаем аудио контекст
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioContext();
+            
+            // Создаем осциллятор
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.value = 800; // Частота 800 Гц
+            gainNode.gain.value = 0.3; // Громкость
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            // Запускаем звук на 300 мс
+            oscillator.start();
+            setTimeout(() => {
+                oscillator.stop();
+            }, 300);
+        }
+        
+        // Показать алерт
+        function showAlert(message) {
+            const alertBox = document.getElementById('alert-box');
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+            
+            setTimeout(() => {
+                alertBox.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Вопросы для теста
+        const questions = {
+           
+    1: [
+        {
+            text: "При каком условии тело совершает вращательное движение?",
+            answers: [
+                "Если линия действия силы проходит через центр масс",
+                "Если сумма всех сил равна нулю",
+                "Если линия действия силы не проходит через центр масс",
+                "Если тело находится в состоянии покоя"
+            ],
+            correct: 2
+        },
+        {
+            text: "Какое равновесие называется устойчивым?",
+            answers: [
+                "Когда тело, выведенное из положения равновесия, не возвращается в исходное положение",
+                "Когда тело, выведенное из положения равновесия, возвращается в исходное положение",
+                "Когда тело сохраняет новое положение после смещения",
+                "Когда тело начинает вращаться"
+            ],
+            correct: 1
+        },
+        {
+            text: "Формула для определения координаты центра масс системы тел по оси x:",
+            answers: [
+                "x_c = (Σ m_i) / (Σ m_i x_i)",
+                "x_c = Σ (m_i + x_i)",
+                "x_c = (Σ m_i x_i) / (Σ m_i)",
+                "x_c = Σ (m_i · x_i)"
+            ],
+            correct: 2
+        },
+        {
+            text: "Что изучает статика?",
+            answers: [
+                "Движение тел под действием сил",
+                "Условия равновесия абсолютно твёрдых тел",
+                "Тепловые явления",
+                "Электрические поля"
+            ],
+            correct: 1
+        },
+        {
+            text: "Плечо силы — это:",
+            answers: [
+                "Расстояние от точки приложения силы до центра масс",
+                "Кратчайшее расстояние от оси вращения до линии действия силы",
+                "Модуль самой силы",
+                "Расстояние между двумя точками приложения сил"
+            ],
+            correct: 1
+        },
+        {
+            text: "Почему уровни жидкости в сообщающихся сосудах одинаковы?",
+            answers: [
+                "Потому что жидкости всегда смешиваются",
+                "Потому что давление на одном горизонтальном уровне в покоящейся жидкости одинаково",
+                "Потому что сосуды имеют одинаковую форму",
+                "Потому что атмосферное давление разное"
+            ],
+            correct: 1
+        },
+        {
+            text: "Как формулируется закон Паскаля?",
+            answers: [
+                "Давление в жидкости уменьшается с глубиной",
+                "Давление, производимое на жидкость или газ, передаётся без изменений во всех направлениях",
+                "Давление зависит только от плотности жидкости",
+                "Давление передаётся только вниз"
+            ],
+            correct: 1
+        },
+        {
+            text: "Что доказал опыт Торричелли?",
+            answers: [
+                "Существование вакуума",
+                "Существование атмосферного давления",
+                "Наличие поверхностного натяжения",
+                "Зависимость давления от температуры"
+            ],
+            correct: 1
+        },
+        {
+            text: "Чему равно нормальное атмосферное давление на уровне моря?",
+            answers: [
+                "1000 Па",
+                "760 мм рт. ст. ≈ 101,3 кПа",
+                "1 МПа",
+                "133,3 Па"
+            ],
+            correct: 1
+        },
+        {
+            text: "Какова высота ртутного столба в опыте Торричелли при нормальном атмосферном давлении?",
+            answers: [
+                "1000 мм",
+                "500 мм",
+                "760 мм",
+                "1013 мм"
+            ],
+            correct: 2
+        }
+    ],
+    2: [
+        {
+            text: "При каких условиях тело находится в равновесии?",
+            answers: [
+                "Сумма сил равна нулю, но моменты не важны",
+                "Сумма моментов равна нулю, но силы не важны",
+                "Сумма всех внешних сил и сумма моментов сил равны нулю",
+                "Тело неподвижно, независимо от сил"
+            ],
+            correct: 2
+        },
+        {
+            text: "Какое равновесие наблюдается у бусины на горизонтально натянутой нити?",
+            answers: [
+                "Устойчивое",
+                "Неустойчивое",
+                "Безразличное",
+                "Динамическое"
+            ],
+            correct: 2
+        },
+        {
+            text: "Центр тяжести совпадает с центром масс, если:",
+            answers: [
+                "Тело находится в космосе",
+                "Ускорение свободного падения одинаково во всех точках тела",
+                "Тело имеет сложную форму",
+                "Тело вращается"
+            ],
+            correct: 1
+        },
+        {
+            text: "Момент силы определяется по формуле:",
+            answers: [
+                "M = F / d",
+                "M = F · d",
+                "M = F + d",
+                "M = d / F"
+            ],
+            correct: 1
+        },
+        {
+            text: "Почему брёвна не плавают вертикально?",
+            answers: [
+                "Потому что их центр масс находится выше центра выталкивающей силы",
+                "Потому что они слишком тяжёлые",
+                "Потому что вода не позволяет",
+                "Потому что их форма круглая"
+            ],
+            correct: 0
+        },
+        {
+            text: "Какое устройство основано на законе Паскаля?",
+            answers: [
+                "Термометр",
+                "Гидравлический пресс",
+                "Барометр-анероид",
+                "Манометр"
+            ],
+            correct: 1
+        },
+        {
+            text: "Какова единица измерения давления, используемая в опыте Торричелли?",
+            answers: [
+                "Паскаль",
+                "Атмосфера",
+                "Миллиметр ртутного столба",
+                "Ньютон"
+            ],
+            correct: 2
+        },
+        {
+            text: "Что такое атмосферное давление?",
+            answers: [
+                "Давление, создаваемое ветром",
+                "Давление водяного пара в воздухе",
+                "Вес столба воздуха, действующий на поверхность Земли",
+                "Давление, создаваемое облаками"
+            ],
+            correct: 2
+        },
+        {
+            text: "В каком случае жидкости в сообщающихся сосудах будут на разных уровнях?",
+            answers: [
+                "Если жидкости одинаковой плотности",
+                "Если сосуды разной формы",
+                "Если жидкости разной плотности",
+                "Если атмосферное давление одинаково"
+            ],
+            correct: 2
+        },
+        {
+            text: "Какое значение имеет 1 мм рт. ст. в паскалях?",
+            answers: [
+                "1 Па",
+                "133,3 Па",
+                "101300 Па",
+                "760 Па"
+            ],
+            correct: 1
+        }
+    ]
+};
+        
+        
+        // Состояние теста
+        let state = {
+            studentName: '',
+            studentClass: '',
+            variant: '',
+            currentQuestion: 0,
+            selectedAnswer: null,
+            answers: [],
+            timer: null,
+            timeLeft: 60,
+            attempts: 0,
+            tabHiddenCount: 0,
+            testActive: false // Флаг активности теста
+        };
+        
+        // DOM элементы
+        const startScreen = document.getElementById('start-screen');
+        const disclaimerScreen = document.getElementById('disclaimer-screen');
+        const testScreen = document.getElementById('test-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const studentNameInput = document.getElementById('student-name');
+        const classSelect = document.getElementById('class-select');
+        const variantSelect = document.getElementById('variant-select');
+        const startBtn = document.getElementById('start-btn');
+        const confirmBtn = document.getElementById('confirm-btn');
+        const questionText = document.getElementById('question-text');
+        const answersContainer = document.getElementById('answers-container');
+        const nextBtn = document.getElementById('next-btn');
+        const timerDisplay = document.getElementById('timer');
+        const timerFill = document.getElementById('timer-fill');
+        const currentQuestionDisplay = document.getElementById('current-question');
+        const resultName = document.getElementById('result-name');
+        const resultClass = document.getElementById('result-class');
+        const resultVariant = document.getElementById('result-variant');
+        const resultAttempts = document.getElementById('result-attempts');
+        const scoreDisplay = document.getElementById('score-display');
+        const resultsChart = document.getElementById('results-chart');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            createSnowflakes();
+            setupEventListeners();
+            checkFormValidity();
+        });
+        
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Валидация формы
+            studentNameInput.addEventListener('input', checkFormValidity);
+            classSelect.addEventListener('change', checkFormValidity);
+            variantSelect.addEventListener('change', checkFormValidity);
+            
+            // Кнопки
+            startBtn.addEventListener('click', showDisclaimer);
+            confirmBtn.addEventListener('click', startTest);
+            nextBtn.addEventListener('click', nextQuestion);
+            restartBtn.addEventListener('click', resetTest);
+            
+            // Античитинг - обработка сворачивания вкладки
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            window.addEventListener('blur', handleWindowBlur);
+            window.addEventListener('focus', handleWindowFocus);
+        }
+        
+        // Проверка валидности формы
+        function checkFormValidity() {
+            const name = studentNameInput.value.trim();
+            const classValue = classSelect.value;
+            const variantValue = variantSelect.value;
+            
+            startBtn.disabled = !(name && classValue && variantValue);
+        }
+        
+        // Показать экран предупреждения
+        function showDisclaimer() {
+            state.studentName = studentNameInput.value.trim();
+            state.studentClass = classSelect.value;
+            state.variant = variantSelect.value;
+            
+            startScreen.classList.add('hidden');
+            disclaimerScreen.classList.remove('hidden');
+        }
+        
+        // Начать тест
+        function startTest() {
+            disclaimerScreen.classList.add('hidden');
+            testScreen.classList.remove('hidden');
+            
+            state.attempts++;
+            state.currentQuestion = 0;
+            state.answers = [];
+            state.selectedAnswer = null;
+            state.tabHiddenCount = 0;
+            state.testActive = true;
+            
+            loadQuestion();
+            startTimer();
+        }
+        
+        // Загрузить вопрос
+        function loadQuestion() {
+            const questionData = questions[state.variant][state.currentQuestion];
+            questionText.textContent = questionData.text;
+            currentQuestionDisplay.textContent = state.currentQuestion + 1;
+            
+            // Очистить контейнер ответов
+            answersContainer.innerHTML = '';
+            
+            // Создать кнопки ответов
+            questionData.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.className = 'neon-button w-full text-left p-4';
+                button.textContent = answer;
+                button.dataset.index = index;
+                
+                button.addEventListener('click', () => selectAnswer(button, index));
+                answersContainer.appendChild(button);
+            });
+            
+            // Сбросить выбор
+            state.selectedAnswer = null;
+            nextBtn.disabled = true;
+        }
+        
+        // Выбрать ответ
+        function selectAnswer(button, index) {
+            // Сбросить выделение у всех кнопок
+            document.querySelectorAll('#answers-container .neon-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Выделить выбранную кнопку
+            button.classList.add('active');
+            state.selectedAnswer = index;
+            nextBtn.disabled = false;
+        }
+        
+        // Запустить таймер
+        function startTimer() {
+            state.timeLeft = 60;
+            timerDisplay.textContent = state.timeLeft;
+            timerFill.style.width = '100%';
+            
+            clearInterval(state.timer);
+            state.timer = setInterval(() => {
+                if (!state.testActive) return;
+                
+                state.timeLeft--;
+                timerDisplay.textContent = state.timeLeft;
+                timerFill.style.width = `${(state.timeLeft / 60) * 100}%`;
+                
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timer);
+                    saveAnswer();
+                    if (state.currentQuestion < 9) {
+                        state.currentQuestion++;
+                        loadQuestion();
+                        startTimer();
+                    } else {
+                        finishTest();
+                    }
+                }
+            }, 1000);
+        }
+        
+        // Сохранить ответ
+        function saveAnswer() {
+            state.answers.push(state.selectedAnswer !== null ? state.selectedAnswer : -1);
+        }
+        
+        // Следующий вопрос
+        function nextQuestion() {
+            saveAnswer();
+            clearInterval(state.timer);
+            
+            if (state.currentQuestion < 9) {
+                state.currentQuestion++;
+                loadQuestion();
+                startTimer();
+            } else {
+                finishTest();
+            }
+        }
+        
+        // Завершить тест
+        function finishTest() {
+            state.testActive = false;
+            testScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            // Подсчет баллов
+            let score = 0;
+            const currentQuestions = questions[state.variant];
+            
+            for (let i = 0; i < state.answers.length; i++) {
+                if (state.answers[i] === currentQuestions[i].correct) {
+                    score++;
+                }
+            }
+            
+            // Отображение результатов
+            resultName.textContent = state.studentName;
+            resultClass.textContent = state.studentClass;
+            resultVariant.textContent = `Вариант ${state.variant}`;
+            resultAttempts.textContent = state.attempts;
+            scoreDisplay.textContent = score;
+            
+            // Создание диаграммы
+            createResultsChart(score);
+        }
+        
+        // Создание диаграммы результатов
+        function createResultsChart(score) {
+            resultsChart.innerHTML = '';
+            
+            // Создаем столбцы для каждого возможного балла
+            for (let i = 0; i <= 10; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'chart-bar';
+                bar.style.height = i <= score ? '100%' : '20%';
+                bar.style.opacity = i <= score ? '1' : '0.3';
+                
+                const label = document.createElement('div');
+                label.className = 'chart-label';
+                label.textContent = i;
+                bar.appendChild(label);
+                
+                resultsChart.appendChild(bar);
+            }
+        }
+        
+        // Сброс теста
+        function resetTest() {
+            resultsScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            state.testActive = false;
+            
+            // Сбросить форму
+            studentNameInput.value = '';
+            classSelect.value = '';
+            variantSelect.value = '';
+            checkFormValidity();
+        }
+        
+        // Обработка сворачивания вкладки
+        function handleVisibilityChange() {
+            if (document.hidden && state.testActive) {
+                state.tabHiddenCount++;
+                createAlertSound();
+                showAlert("Внимание! Сворачивание вкладки засчитывается как попытка!");
+                
+                if (state.tabHiddenCount >= 2) {
+                    // Завершить тест при втором сворачивании
+                    clearInterval(state.timer);
+                    finishTest();
+                }
+            }
+        }
+        
+        // Обработка потери фокуса окна (альтернативный метод)
+        function handleWindowBlur() {
+            if (state.testActive) {
+                state.tabHiddenCount++;
+                createAlertSound();
+                showAlert("Внимание! Сворачивание вкладки засчитывается как попытка!");
+                
+                if (state.tabHiddenCount >= 2) {
+                    clearInterval(state.timer);
+                    finishTest();
+                }
+            }
+        }
+        
+        // Обработка возврата фокуса
+        function handleWindowFocus() {
+            // Можно добавить дополнительную логику при возврате
+        }
+    </script>
+</body>
+</html>
